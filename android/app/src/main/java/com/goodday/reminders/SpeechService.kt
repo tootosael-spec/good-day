@@ -40,6 +40,8 @@ class SpeechService:Service(),TextToSpeech.OnInitListener{
         if(status==TextToSpeech.SUCCESS){
             val result=engine?.setLanguage(Locale("ar")) ?: TextToSpeech.ERROR
             ready=result!=TextToSpeech.ERROR && result!=TextToSpeech.LANG_MISSING_DATA && result!=TextToSpeech.LANG_NOT_SUPPORTED
+            val chosen=getSharedPreferences("gd",0).getString("voice_name","")
+            if(!chosen.isNullOrBlank()) engine?.voices?.firstOrNull{it.name==chosen}?.let{engine?.voice=it}
             engine?.setSpeechRate(1f)
             if(ready && pendingWords.isNotBlank()) speak(pendingWords)
         }
