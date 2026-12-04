@@ -11,6 +11,7 @@ import java.util.Locale
 class SpeechService:Service(),TextToSpeech.OnInitListener{
     private var engine:TextToSpeech?=null
     private var ready=false
+    private var pendingWords=""
     private var latestStartId=0
     private val channel="goodday_voice"
 
@@ -29,10 +30,10 @@ class SpeechService:Service(),TextToSpeech.OnInitListener{
     }
     override fun onStartCommand(i:Intent?,flags:Int,startId:Int):Int{
         latestStartId=startId
-        val words=i?.getStringExtra("message").orEmpty()
+        pendingWords=i?.getStringExtra("message").orEmpty()
         val n=if(Build.VERSION.SDK_INT>=26)Notification.Builder(this,channel)else Notification.Builder(this)
-        startForeground(8,n.setContentTitle("Good Day ☀️").setContentText(words.ifBlank{"لديك تذكير جديد"}).setSmallIcon(android.R.drawable.ic_lock_idle_alarm).build())
-        if(ready) speak(words)
+        startForeground(8,n.setContentTitle("Good Day ☀️").setContentText(pendingWords.ifBlank{"لديك تذكير جديد"}).setSmallIcon(android.R.drawable.ic_lock_idle_alarm).build())
+        if(ready) speak(pendingWords)
         return START_NOT_STICKY
     }
     override fun onInit(status:Int){
@@ -40,6 +41,7 @@ class SpeechService:Service(),TextToSpeech.OnInitListener{
             val result=engine?.setLanguage(Locale("ar")) ?: TextToSpeech.ERROR
             ready=result!=TextToSpeech.ERROR && result!=TextToSpeech.LANG_MISSING_DATA && result!=TextToSpeech.LANG_NOT_SUPPORTED
             engine?.setSpeechRate(1f)
+            if(ready && pendingWords.isNotBlank()) speak(pendingWords)
         }
     }
     private fun speak(words:String){
