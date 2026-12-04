@@ -52,7 +52,7 @@ class MainActivity:Activity(){
         window.statusBarColor=DARK
         window.navigationBarColor=BG
         val root=LinearLayout(this).apply{orientation=1;setBackgroundColor(BG)}
-        val scroll=ScrollView(this).apply{fillViewport=true}
+        val scroll=ScrollView(this).apply{setFillViewport(true)}
         val content=LinearLayout(this).apply{orientation=1;setPadding(20,22,20,28)}
         val hero=LinearLayout(this).apply{orientation=1;gravity=Gravity.CENTER_VERTICAL;setPadding(22,24,22,24);background=shape(DARK,24)}
         hero.addView(label("GOOD DAY  ☀",13,0xFFB9E5C9.toInt(),true))
@@ -80,7 +80,7 @@ class MainActivity:Activity(){
     private fun button(s:String,color:Int,action:()->Unit)=Button(this).apply{text=s;textSize=15f;isAllCaps=false;typeface=Typeface.DEFAULT_BOLD;setTextColor(if(color==GREEN)0xFFFFFFFF.toInt() else DARK);background=shape(color,16);stateListAnimator=null;setOnClickListener{action()}}
     private fun addReminder(){
         val box=LinearLayout(this).apply{orientation=1;setPadding(dp(8),dp(4),dp(8),0)}
-        val title=EditText(this).apply{hint="مثلاً: شرب الماء";textSize=16f;singleLine=true}
+        val title=EditText(this).apply{hint="مثلاً: شرب الماء";textSize=16f;setSingleLine(true)}
         val msg=EditText(this).apply{hint="ما العبارة التي تريد سماعها؟";textSize=15f;minLines=2;gravity=Gravity.TOP}
         val daily=CheckBox(this).apply{text="يتكرر كل يوم";isChecked=true;setTextColor(DARK)}
         var h=8;var m=0
