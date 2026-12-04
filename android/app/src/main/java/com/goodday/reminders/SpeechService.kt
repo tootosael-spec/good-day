@@ -10,24 +10,41 @@ import java.util.Locale
 
 class SpeechService:Service(),TextToSpeech.OnInitListener{
     private var engine:TextToSpeech?=null
-    private var words=""
+    private var ready=false
+    private var latestStartId=0
     private val channel="goodday_voice"
-    override fun onCreate(){super.onCreate();if(Build.VERSION.SDK_INT>=26){val c=NotificationChannel(channel,"Good Day - التذكيرات الصوتية",NotificationManager.IMPORTANCE_HIGH);getSystemService(NotificationManager::class.java).createNotificationChannel(c)};engine=TextToSpeech(this,this)}
+
+    override fun onCreate(){
+        super.onCreate()
+        if(Build.VERSION.SDK_INT>=26){
+            val c=NotificationChannel(channel,"Good Day - التذكيرات الصوتية",NotificationManager.IMPORTANCE_LOW)
+            getSystemService(NotificationManager::class.java).createNotificationChannel(c)
+        }
+        engine=TextToSpeech(this,this)
+        engine?.setOnUtteranceProgressListener(object:UtteranceProgressListener(){
+            override fun onStart(id:String?){}
+            override fun onDone(id:String?){stopSelfResult(latestStartId)}
+            @Deprecated("Deprecated") override fun onError(id:String?){stopSelfResult(latestStartId)}
+        })
+    }
     override fun onStartCommand(i:Intent?,flags:Int,startId:Int):Int{
-        words=i?.getStringExtra("message").orEmpty()
+        latestStartId=startId
+        val words=i?.getStringExtra("message").orEmpty()
         val n=if(Build.VERSION.SDK_INT>=26)Notification.Builder(this,channel)else Notification.Builder(this)
-        startForeground(8,n.setContentTitle("Good Day ☀️").setContentText(words).setSmallIcon(android.R.drawable.ic_lock_idle_alarm).build())
+        startForeground(8,n.setContentTitle("Good Day ☀️").setContentText(words.ifBlank{"لديك تذكير جديد"}).setSmallIcon(android.R.drawable.ic_lock_idle_alarm).build())
+        if(ready) speak(words)
         return START_NOT_STICKY
     }
     override fun onInit(status:Int){
-        if(status==TextToSpeech.SUCCESS){engine?.language=Locale("ar");engine?.setSpeechRate(1f)
-            engine?.setOnUtteranceProgressListener(object:UtteranceProgressListener(){
-                override fun onStart(id:String?){}
-                override fun onDone(id:String?){stopSelf()}
-                @Deprecated("Deprecated") override fun onError(id:String?){stopSelf()}
-            })
-            if(words.isNotBlank())engine?.speak(words,TextToSpeech.QUEUE_FLUSH,null,"gd-voice")else stopSelf()
-        }else stopSelf()
+        if(status==TextToSpeech.SUCCESS){
+            val result=engine?.setLanguage(Locale("ar")) ?: TextToSpeech.ERROR
+            ready=result!=TextToSpeech.ERROR && result!=TextToSpeech.LANG_MISSING_DATA && result!=TextToSpeech.LANG_NOT_SUPPORTED
+            engine?.setSpeechRate(1f)
+        }
+    }
+    private fun speak(words:String){
+        if(words.isBlank()){stopSelfResult(latestStartId);return}
+        engine?.speak(words,TextToSpeech.QUEUE_FLUSH,null,"gd-"+latestStartId)
     }
     override fun onDestroy(){engine?.stop();engine?.shutdown();super.onDestroy()}
     override fun onBind(i:Intent?):IBinder?=null
